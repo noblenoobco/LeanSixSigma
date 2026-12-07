@@ -342,75 +342,6 @@
         </div>
       </div>
 
-      <!-- Firebase Backend Configuration -->
-      <div class="glass-card rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-semibold text-base text-slate-900 flex items-center gap-2">
-              <i data-lucide="flame" class="w-5 h-5 text-amber-500"></i>
-              <span>Firebase Backend Configuration</span>
-            </h3>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Connect your Firebase project (Firestore + Authentication, and optional Firebase Storage) for real-time class/event sync.
-            </p>
-          </div>
-          <button type="button" id="toggle-firebase-guide-btn" class="text-xs font-semibold text-blue-700 hover:underline">
-            Setup Guide &amp; Rules
-          </button>
-        </div>
-
-        <!-- Collapsible Setup Guide -->
-        <div id="firebase-guide-box" class="hidden rounded-xl bg-slate-900 text-slate-100 p-4 text-xs space-y-2">
-          <p class="font-semibold text-amber-300">Quick Firebase Setup:</p>
-          <ol class="list-decimal list-inside space-y-1 text-slate-300">
-            <li>Enable <strong>Cloud Firestore</strong> (collection: <code class="text-white">moments</code>, settings doc: <code class="text-white">settings/event</code>).</li>
-            <li>Optional: Enable <strong>Firebase Storage</strong> if you prefer storing image files in Storage instead of compressed Firestore documents.</li>
-            <li>Paste your Firebase Web App config below and save. Admin login uses a private password only (no email required).</li>
-          </ol>
-        </div>
-
-        <form id="firebase-settings-form" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="event-title-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-                Event / Class Title
-              </label>
-              <input id="event-title-input" type="text" maxlength="60" placeholder="e.g. Innovation Workshop 2026"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
-            </div>
-            <div>
-              <label for="storage-mode-select" class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-                Image Storage Mode
-              </label>
-              <select id="storage-mode-select"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600">
-                <option value="firestore">Firestore Direct (High-Quality &lt;1 MB, Zero CORS)</option>
-                <option value="storage">Firebase Storage + Firestore Metadata</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="firebase-config-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-              Firebase Config (paste JS snippet or JSON from Firebase Project Settings, or leave blank for Demo Mode)
-            </label>
-            <textarea id="firebase-config-input" rows="4" spellcheck="false"
-              placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "appId": "..."}'
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:border-blue-600"></textarea>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <button type="submit" class="px-4 py-2 rounded-xl brand-gradient text-white text-sm font-semibold">
-              Save &amp; Connect Firebase
-            </button>
-            <button type="button" id="disconnect-firebase-btn" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
-              Use Local Demo Mode
-            </button>
-            <span id="firebase-status-text" class="text-xs text-slate-500"></span>
-          </div>
-        </form>
-      </div>
-
       <!-- App Title & Wordings Customization -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -732,6 +663,15 @@
     const STORAGE_KEY_MOMENTS = 'snapmoment_demo_photos_v1';
     const STORAGE_KEY_SETTINGS = 'snapmoment_settings_v1';
     const STORAGE_KEY_LOGS = 'snapmoment_storage_logs_v1';
+    const firebaseConfig = {
+      apiKey: "AIzaSyBenjBA4rIrb9-hdmO877cQKHrjq6E9yGs",
+      authDomain: "kedai-jus-buah.firebaseapp.com",
+      projectId: "kedai-jus-buah",
+      storageBucket: "kedai-jus-buah.firebasestorage.app",
+      messagingSenderId: "628335109570",
+      appId: "1:628335109570:web:7d3c2854bea8693665225b"
+    };
+
     const DEMO_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB target
     const DEFAULT_WORDINGS = {
       camBadge: 'Live Event & Class Cam',
@@ -763,7 +703,7 @@
       settings: {
         eventTitle: 'Class & Event Moments • 2026',
         storageMode: 'firestore',
-        firebaseConfig: null,
+        firebaseConfig: firebaseConfig,
         localPasscodeHash: '',
         wordings: {
           camBadge: 'Live Event & Class Cam',
@@ -914,6 +854,9 @@
           state.firebaseUser = user || null;
           updateAdminSecurityUI();
         });
+        if (!fbAuth.currentUser) {
+          fbAuth.signInAnonymously().catch(() => {});
+        }
         return true;
       } catch {
         fbDb = null;
@@ -1044,7 +987,6 @@
                 state.settings.localPasscodeHash = d.adminPasscodeHash;
               }
               safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
-              document.getElementById('event-title-input').value = state.settings.eventTitle;
       populateWordingsForm();
       applyWordingsToUI();
               populateWordingsForm();
@@ -1589,10 +1531,16 @@
           let storagePath = '';
 
           if (state.settings.storageMode === 'storage' && fbStorage) {
-            storagePath = `moments/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-            const ref = fbStorage.ref().child(storagePath);
-            await ref.put(state.selectedFileBlob.blob, { contentType: 'image/jpeg' });
-            imageUrl = await ref.getDownloadURL();
+            try {
+              storagePath = `moments/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+              const ref = fbStorage.ref().child(storagePath);
+              await ref.put(state.selectedFileBlob.blob, { contentType: 'image/jpeg' });
+              imageUrl = await ref.getDownloadURL();
+            } catch {
+              // Fallback to Firestore Direct if Storage is not enabled or blocked by CORS
+              storagePath = '';
+              imageUrl = state.selectedFileBlob.dataUrl;
+            }
           }
 
           const docRef = await fbDb.collection('moments').add({
@@ -1635,8 +1583,9 @@
         document.getElementById('clear-photo-btn').click();
         showToast('Moment posted to the live gallery!');
         switchTab('gallery');
-      } catch {
-        showToast('Upload failed. Check your Firebase rules or connection.');
+      } catch (err) {
+        const code = err && (err.code || err.message) ? ` (${err.code || err.message})` : '';
+        showToast(`Upload failed${code}. Check your Firestore rules.`);
       } finally {
         btn.disabled = false;
         const lbl = (state.settings.wordings && state.settings.wordings.submitLabel) || DEFAULT_WORDINGS.submitLabel;
@@ -1690,73 +1639,6 @@
       state.adminUnlocked = false;
       switchTab('gallery');
     });
-
-    document.getElementById('toggle-firebase-guide-btn').addEventListener('click', () => {
-      document.getElementById('firebase-guide-box').classList.toggle('hidden');
-    });
-
-    document.getElementById('firebase-settings-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const rawCfg = document.getElementById('firebase-config-input').value.trim();
-      const titleVal = document.getElementById('event-title-input').value.trim() || 'Class & Event Moments';
-      const storageMode = document.getElementById('storage-mode-select').value;
-      const statusEl = document.getElementById('firebase-status-text');
-
-      let parsedCfg = null;
-      if (rawCfg) {
-        parsedCfg = parseFirebaseConfigInput(rawCfg);
-        if (!parsedCfg) {
-          statusEl.textContent = 'Invalid format. Paste the firebaseConfig object or JSON from Firebase Console.';
-          return;
-        }
-        if (!parsedCfg.apiKey || !parsedCfg.projectId) {
-          statusEl.textContent = 'Config must include apiKey and projectId.';
-          return;
-        }
-      }
-
-      state.settings.eventTitle = titleVal;
-      document.getElementById('w-app-title').value = titleVal;
-      state.settings.storageMode = storageMode;
-      state.settings.firebaseConfig = parsedCfg;
-      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
-
-      if (parsedCfg) {
-        const ok = initFirebaseClient();
-        if (ok && fbDb) {
-          fbDb.collection('settings').doc('event').set({ eventTitle: titleVal }, { merge: true }).catch(() => {});
-          statusEl.textContent = 'Connected to Firebase!';
-          showToast('Firebase connected!');
-        } else {
-          statusEl.textContent = 'Failed to initialize Firebase SDK.';
-        }
-      } else {
-        fbDb = null;
-        fbAuth = null;
-        fbStorage = null;
-        statusEl.textContent = 'Switched to Local Demo Mode.';
-        showToast('Switched to Local Demo Mode.');
-      }
-
-      updateHeaderStatus();
-      await loadMoments();
-      renderAdminDashboard();
-    });
-
-    document.getElementById('disconnect-firebase-btn').addEventListener('click', async () => {
-      document.getElementById('firebase-config-input').value = '';
-      state.settings.firebaseConfig = null;
-      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
-      fbDb = null;
-      fbAuth = null;
-      fbStorage = null;
-      document.getElementById('firebase-status-text').textContent = 'Switched to Local Demo Mode.';
-      updateHeaderStatus();
-      await loadMoments();
-      renderAdminDashboard();
-    });
-
-
 
     document.getElementById('change-passcode-form').addEventListener('submit', async e => {
       e.preventDefault();
@@ -1861,7 +1743,6 @@
       };
       state.settings.eventTitle = newTitle;
       state.settings.wordings = w;
-      document.getElementById('event-title-input').value = newTitle;
       safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
       applyWordingsToUI();
       if (isFirebaseLive()) {
@@ -1874,7 +1755,6 @@
     document.getElementById('reset-wordings-btn').addEventListener('click', () => {
       state.settings.eventTitle = 'Class & Event Moments • 2026';
       state.settings.wordings = { ...DEFAULT_WORDINGS };
-      document.getElementById('event-title-input').value = state.settings.eventTitle;
       safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
       populateWordingsForm();
       applyWordingsToUI();
@@ -1889,12 +1769,7 @@
     (function init() {
       const savedSettings = safeLoadStorage(STORAGE_KEY_SETTINGS, null);
       if (savedSettings) state.settings = { ...state.settings, ...savedSettings };
-
-      document.getElementById('event-title-input').value = state.settings.eventTitle;
-      document.getElementById('storage-mode-select').value = state.settings.storageMode || 'firestore';
-      if (state.settings.firebaseConfig) {
-        document.getElementById('firebase-config-input').value = JSON.stringify(state.settings.firebaseConfig, null, 2);
-      }
+      state.settings.firebaseConfig = firebaseConfig;
 
       initFirebaseClient();
       loadMoments();
