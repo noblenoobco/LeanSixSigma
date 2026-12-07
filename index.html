@@ -1,1 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapMoment • Event &amp; Class Photo Cam</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F7FB;
+      color: #0F172A;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid #E2E8F0;
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .collage-masonry {
+      column-count: 2;
+      column-gap: 0.75rem;
+    }
+    @media (min-width: 640px) {
+      .collage-masonry {
+        column-count: 3;
+        column-gap: 1rem;
+      }
+    }
+    @media (min-width: 1024px) {
+      .collage-masonry {
+        column-count: 4;
+        column-gap: 1rem;
+      }
+    }
+    .collage-item {
+      break-inside: avoid;
+      margin-bottom: 0.75rem;
+    }
+    @media (min-width: 640px) {
+      .collage-item {
+        margin-bottom: 1rem;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Secret multi-tap trigger (5 taps within 3s) on logo icon -->
+        <button type="button" id="brand-logo-trigger" aria-label="SnapMoment" class="w-10 h-10 rounded-xl brand-gradient text-white flex items-center justify-center shadow-sm select-none focus:outline-none">
+          <i data-lucide="camera" class="w-5 h-5"></i>
+        </button>
+        <div>
+          <h1 id="event-title-display" class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+            Class &amp; Event Moments • 2026
+          </h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span id="connection-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              Demo Mode (Local)
+            </span>
+            <span id="photo-count-badge">3 Moments</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Public Navigation Tabs (Admin tab is intentionally hidden) -->
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="Main navigation">
+        <button type="button" data-tab="cam" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-blue-700 shadow-sm">
+          <i data-lucide="aperture" class="w-4 h-4"></i>
+          <span>Photo Cam</span>
+        </button>
+        <button type="button" data-tab="gallery" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="images" class="w-4 h-4"></i>
+          <span>Gallery</span>
+        </button>
+        <button type="button" data-tab="collage" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Collage</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+    <!-- TAB 1: PHOTO CAM (PARTICIPANT / STUDENT) -->
+    <section id="tab-cam" class="tab-panel space-y-6">
+      <div class="glass-card rounded-2xl p-5 sm:p-7 shadow-sm max-w-2xl mx-auto">
+        <div class="text-center mb-6">
+          <span id="cam-badge-display" class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold tracking-wide uppercase mb-2">
+            Live Event &amp; Class Cam
+          </span>
+          <h2 id="cam-heading-display" class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+            Capture &amp; Share Your Moment
+          </h2>
+          <p id="cam-subtitle-display" class="text-sm text-slate-500 mt-1">
+            Snap a photo from your session, group activity, or workshop and post it to the live board.
+          </p>
+        </div>
+
+        <!-- Photo Capture / Upload Zone -->
+        <div class="space-y-4">
+          <div id="capture-placeholder" class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50/70 transition-colors">
+            <div class="w-14 h-14 mx-auto rounded-full bg-blue-100 text-blue-700 flex items-center justify-center mb-3">
+              <i data-lucide="camera" class="w-7 h-7"></i>
+            </div>
+            <p id="cam-dropzone-prompt" class="text-sm font-medium text-slate-700 mb-4">
+              Take a photo or choose one from your device
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl brand-gradient text-white text-sm font-semibold shadow-sm hover:opacity-95 transition">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span id="cam-open-camera-label">Open Camera</span>
+                <input id="camera-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-semibold hover:bg-slate-50 transition">
+                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                <span id="cam-choose-photo-label">Choose Photo</span>
+                <input id="gallery-file-input" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Image Preview -->
+          <div id="preview-container" class="hidden space-y-2">
+            <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900/5">
+              <img id="preview-image" src="" alt="Selected photo preview" class="w-full max-h-80 object-contain mx-auto" />
+              <button type="button" id="clear-photo-btn" class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-900/75 text-white text-xs font-medium hover:bg-slate-900 flex items-center gap-1">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                <span>Retake</span>
+              </button>
+            </div>
+            <p id="compression-info" class="text-xs text-slate-500 text-right"></p>
+          </div>
+
+          <!-- Submission Form -->
+          <form id="upload-form" class="space-y-4 pt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label id="cam-name-label" for="participant-name" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">
+                  Your Name / Group *
+                </label>
+                <input id="participant-name" type="text" required maxlength="60" placeholder="e.g. Aina • Group 4"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600" />
+              </div>
+              <div>
+                <label id="cam-tag-label" for="moment-tag" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">
+                  Session / Category
+                </label>
+                <select id="moment-tag"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600">
+                  <option value="Class Activity">Class Activity</option>
+                  <option value="Group Work">Group Work</option>
+                  <option value="Workshop & Lab">Workshop &amp; Lab</option>
+                  <option value="Behind the Scenes">Behind the Scenes</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label id="cam-message-label" for="participant-message" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">
+                Caption / Key Takeaway *
+              </label>
+              <textarea id="participant-message" rows="3" required maxlength="280" placeholder="Share what you learned, built, or enjoyed during this session..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600"></textarea>
+            </div>
+
+            <button type="submit" id="submit-photo-btn"
+              class="w-full py-3 rounded-xl brand-gradient text-white font-semibold text-sm shadow-md hover:opacity-95 transition flex items-center justify-center gap-2 disabled:opacity-50">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span id="cam-submit-label">Post Moment to Gallery</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GALLERY (LIVE FEED) -->
+    <section id="tab-gallery" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 id="gallery-heading-display" class="font-display text-2xl font-bold text-slate-900">Live Event &amp; Class Gallery</h2>
+          <p id="gallery-subtitle-display" class="text-sm text-slate-500">Moments and reflections shared by participants.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="refresh-gallery-btn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Refresh</span>
+          </button>
+          <button type="button" id="start-slideshow-btn" class="px-4 py-2 rounded-xl brand-gradient text-white text-sm font-semibold shadow-sm hover:opacity-95 flex items-center gap-1.5">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Slideshow</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Tag Filters -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1" id="tag-filter-bar">
+          <button type="button" data-filter="All" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-700 text-white whitespace-nowrap">All</button>
+          <button type="button" data-filter="Class Activity" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-600 whitespace-nowrap">Class Activity</button>
+          <button type="button" data-filter="Group Work" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-600 whitespace-nowrap">Group Work</button>
+          <button type="button" data-filter="Workshop & Lab" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-600 whitespace-nowrap">Workshop &amp; Lab</button>
+          <button type="button" data-filter="Behind the Scenes" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-600 whitespace-nowrap">Behind the Scenes</button>
+        </div>
+        <div class="relative sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="gallery-search" type="text" placeholder="Search name or caption..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+        </div>
+      </div>
+
+      <!-- Gallery Grid -->
+      <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="gallery-empty" class="hidden text-center py-12 glass-card rounded-2xl">
+        <p class="text-sm text-slate-500">No moments match your filter yet.</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: COLLAGE WALL -->
+    <section id="tab-collage" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 id="collage-heading-display" class="font-display text-2xl font-bold text-slate-900">Photo Collage Wall</h2>
+          <p id="collage-subtitle-display" class="text-sm text-slate-500">All shared class &amp; event photos arranged in a seamless collage. Click any photo to view details.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="collage-count-label" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600">
+            0 Photos
+          </span>
+          <button type="button" id="collage-slideshow-btn" class="px-4 py-2 rounded-xl brand-gradient text-white text-sm font-semibold shadow-sm hover:opacity-95 flex items-center gap-1.5">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Slideshow</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="collage-grid" class="collage-masonry"></div>
+      <div id="collage-empty" class="hidden text-center py-12 glass-card rounded-2xl">
+        <p class="text-sm text-slate-500">No photos in the collage yet.</p>
+      </div>
+    </section>
+
+    <!-- HIDDEN TAB 4: ADMIN CONTROL CENTER (Not linked in navigation) -->
+    <section id="tab-admin" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="font-display text-2xl font-bold text-slate-900">Organizer &amp; Admin Console</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold">Protected</span>
+          </div>
+          <p class="text-sm text-slate-500">Moderate uploads, monitor Firestore/Storage usage, and manage Firebase settings.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="export-moments-btn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export JSON</span>
+          </button>
+          <button type="button" id="exit-admin-btn" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-300">
+            Lock &amp; Exit
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-xs font-semibold uppercase text-slate-500">Total Moments</p>
+          <p id="stat-total-photos" class="text-2xl font-bold text-blue-700 mt-1">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-xs font-semibold uppercase text-slate-500">Visible in Gallery</p>
+          <p id="stat-public-photos" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-xs font-semibold uppercase text-slate-500">Hidden (Admin Only)</p>
+          <p id="stat-restricted-photos" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-xs font-semibold uppercase text-slate-500">Backend Status</p>
+          <p id="stat-backend-mode" class="text-base font-bold text-amber-700 mt-1">Demo Mode (Local)</p>
+        </div>
+      </div>
+
+      <!-- Storage Monitor & Activity Log -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="database" class="w-5 h-5 text-blue-700"></i>
+              <span>Storage Monitor &amp; Activity Log</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Tracks compressed payload sizes across Firestore / Firebase Storage.</p>
+          </div>
+          <span id="storage-status-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+            Healthy
+          </span>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-600">
+            <span id="storage-used-label">0 KB used</span>
+            <span id="storage-limit-label">Quota Target: 1 GB</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+            <div id="storage-progress-bar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 1%;"></div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-52 border border-slate-200 rounded-xl bg-white">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">Time</th>
+                <th class="px-3 py-2">Action</th>
+                <th class="px-3 py-2">Participant / Target</th>
+                <th class="px-3 py-2 text-right">Size</th>
+                <th class="px-3 py-2 text-right">Total Used</th>
+              </tr>
+            </thead>
+            <tbody id="storage-log-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Firebase Backend Configuration -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="flame" class="w-5 h-5 text-amber-500"></i>
+              <span>Firebase Backend Configuration</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Connect your Firebase project (Firestore + Authentication, and optional Firebase Storage) for real-time class/event sync.
+            </p>
+          </div>
+          <button type="button" id="toggle-firebase-guide-btn" class="text-xs font-semibold text-blue-700 hover:underline">
+            Setup Guide &amp; Rules
+          </button>
+        </div>
+
+        <!-- Collapsible Setup Guide -->
+        <div id="firebase-guide-box" class="hidden rounded-xl bg-slate-900 text-slate-100 p-4 text-xs space-y-2">
+          <p class="font-semibold text-amber-300">Quick Firebase Setup:</p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-300">
+            <li>Enable <strong>Cloud Firestore</strong> (collection: <code class="text-white">moments</code>, settings doc: <code class="text-white">settings/event</code>).</li>
+            <li>Optional: Enable <strong>Firebase Storage</strong> if you prefer storing image files in Storage instead of compressed Firestore documents.</li>
+            <li>Paste your Firebase Web App config below and save. Admin login uses a private password only (no email required).</li>
+          </ol>
+        </div>
+
+        <form id="firebase-settings-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="event-title-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                Event / Class Title
+              </label>
+              <input id="event-title-input" type="text" maxlength="60" placeholder="e.g. Innovation Workshop 2026"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label for="storage-mode-select" class="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                Image Storage Mode
+              </label>
+              <select id="storage-mode-select"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600">
+                <option value="firestore">Firestore Direct (High-Quality &lt;1 MB, Zero CORS)</option>
+                <option value="storage">Firebase Storage + Firestore Metadata</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="firebase-config-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">
+              Firebase Config (paste JS snippet or JSON from Firebase Project Settings, or leave blank for Demo Mode)
+            </label>
+            <textarea id="firebase-config-input" rows="4" spellcheck="false"
+              placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "appId": "..."}'
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:outline-none focus:border-blue-600"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="submit" class="px-4 py-2 rounded-xl brand-gradient text-white text-sm font-semibold">
+              Save &amp; Connect Firebase
+            </button>
+            <button type="button" id="disconnect-firebase-btn" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              Use Local Demo Mode
+            </button>
+            <span id="firebase-status-text" class="text-xs text-slate-500"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- App Title & Wordings Customization -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="type" class="w-5 h-5 text-blue-700"></i>
+              <span>App Title &amp; All Wordings</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Customize the app title, headings, labels, buttons, and footer across the entire app.</p>
+          </div>
+          <button type="button" id="reset-wordings-btn" class="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline">
+            Reset to Default
+          </button>
+        </div>
+
+        <form id="wordings-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="w-app-title" class="block text-xs font-semibold uppercase text-slate-600 mb-1">App / Event Title</label>
+            <input id="w-app-title" type="text" maxlength="80" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-cam-badge" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Cam Top Badge</label>
+            <input id="w-cam-badge" type="text" maxlength="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-cam-heading" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Cam Main Heading</label>
+            <input id="w-cam-heading" type="text" maxlength="80" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="w-cam-subtitle" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Cam Subtitle</label>
+            <input id="w-cam-subtitle" type="text" maxlength="160" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-cam-dropzone" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Upload Box Prompt</label>
+            <input id="w-cam-dropzone" type="text" maxlength="80" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-cam-submit" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Submit Button Text</label>
+            <input id="w-cam-submit" type="text" maxlength="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-open-cam-btn" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Camera Button Text</label>
+            <input id="w-open-cam-btn" type="text" maxlength="30" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-choose-photo-btn" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Choose Photo Button Text</label>
+            <input id="w-choose-photo-btn" type="text" maxlength="30" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-name-label" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Name Field Label</label>
+            <input id="w-name-label" type="text" maxlength="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-tag-label" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Category Field Label</label>
+            <input id="w-tag-label" type="text" maxlength="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-message-label" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Caption Field Label</label>
+            <input id="w-message-label" type="text" maxlength="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-footer-text" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Footer Text</label>
+            <input id="w-footer-text" type="text" maxlength="80" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-gallery-heading" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Gallery Heading</label>
+            <input id="w-gallery-heading" type="text" maxlength="60" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-gallery-subtitle" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Gallery Subtitle</label>
+            <input id="w-gallery-subtitle" type="text" maxlength="120" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-collage-heading" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Collage Heading</label>
+            <input id="w-collage-heading" type="text" maxlength="60" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="w-collage-subtitle" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Collage Subtitle</label>
+            <input id="w-collage-subtitle" type="text" maxlength="140" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+            <button type="submit" class="px-4 py-2 rounded-xl brand-gradient text-white text-sm font-semibold">
+              Save All Wordings
+            </button>
+            <span id="wordings-status-text" class="text-xs text-slate-500"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Admin Credentials / Security -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-5 h-5 text-blue-700"></i>
+              <span>Admin Security</span>
+            </h3>
+            <p id="admin-auth-summary" class="text-xs text-slate-500 mt-0.5">Local hashed passcode protection active.</p>
+          </div>
+
+        </div>
+
+        <form id="change-passcode-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="current-passcode-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Current Passcode</label>
+            <input id="current-passcode-input" type="password" required minlength="4" maxlength="32" autocomplete="current-password"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="new-passcode-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">New Passcode</label>
+            <input id="new-passcode-input" type="password" required minlength="4" maxlength="32" autocomplete="new-password"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label for="confirm-passcode-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Confirm Passcode</label>
+            <input id="confirm-passcode-input" type="password" required minlength="4" maxlength="32" autocomplete="new-password"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+          </div>
+          <div class="sm:col-span-3 flex items-center gap-3">
+            <button type="submit" class="px-4 py-2 rounded-xl brand-gradient text-white text-sm font-semibold">
+              Update Local Passcode
+            </button>
+            <span id="passcode-change-status" class="text-xs text-slate-500"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Moderation Album -->
+      <div class="space-y-3">
+        <h3 class="font-semibold text-base text-slate-900">Moderate Submitted Moments</h3>
+        <div id="admin-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="border-t border-slate-200 bg-white/70 py-4 text-center text-xs text-slate-400">
+    <p id="footer-copy" class="select-none">SnapMoment &bull; Class &amp; Event Photo Board</p>
+  </footer>
+
+  <!-- Hidden Admin Auth Modal -->
+  <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl brand-gradient text-white flex items-center justify-center">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="auth-modal-title" class="font-display font-bold text-lg text-slate-900">Organizer Access</h3>
+            <p id="auth-modal-subtitle" class="text-xs text-slate-500">Restricted control panel</p>
+          </div>
+        </div>
+        <button type="button" id="close-auth-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Local Passcode Unlock Form (shown in Demo Mode when passcode exists) -->
+      <form id="local-unlock-form" class="hidden space-y-3">
+        <div>
+          <label for="local-passcode-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Admin Passcode</label>
+          <div class="relative">
+            <input id="local-passcode-input" type="password" required minlength="4" maxlength="32" autocomplete="current-password"
+              class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+            <button type="button" data-toggle-pw="local-passcode-input" class="pw-toggle-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl brand-gradient text-white font-semibold text-sm">
+          Unlock Console
+        </button>
+      </form>
+
+      <!-- First-Time Setup Form (shown only on first-ever hidden admin open if no passcode & no Firebase) -->
+      <form id="local-setup-form" class="hidden space-y-3">
+        <p class="text-xs text-slate-600 bg-blue-50 border border-blue-100 rounded-xl p-3">
+          Create a private admin passcode to protect this console. It is stored locally as a SHA-256 hash and never displayed.
+        </p>
+        <div>
+          <label for="setup-passcode-input" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Set Admin Passcode (min 4 chars)</label>
+          <input id="setup-passcode-input" type="password" required minlength="4" maxlength="32" autocomplete="new-password"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+        </div>
+        <div>
+          <label for="setup-passcode-confirm" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Confirm Passcode</label>
+          <input id="setup-passcode-confirm" type="password" required minlength="4" maxlength="32" autocomplete="new-password"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-blue-600" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl brand-gradient text-white font-semibold text-sm">
+          Save Passcode &amp; Open Console
+        </button>
+      </form>
+
+      <p id="auth-modal-error" class="hidden text-xs text-red-600 font-medium text-center"></p>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-white/10">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 text-white">
+        <div>
+          <p id="lightbox-author" class="font-semibold text-sm"></p>
+          <p id="lightbox-meta" class="text-xs text-white/60"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="lightbox-download-btn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Download</span>
+          </button>
+          <button type="button" id="close-lightbox-btn" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="bg-black flex items-center justify-center max-h-[65vh]">
+        <img id="lightbox-img" src="" alt="Full moment photo" class="max-h-[65vh] w-auto object-contain" />
+      </div>
+      <div class="p-4 text-white/90 text-sm">
+        <p id="lightbox-message"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slideshow Modal (For Classroom / Event Projector) -->
+  <div id="slideshow-modal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col justify-between p-4 sm:p-8 text-white">
+    <div class="flex items-center justify-between">
+      <span class="font-display text-lg text-sky-300 font-bold" id="slideshow-event-title"></span>
+      <div class="flex items-center gap-2">
+        <button type="button" id="slideshow-prev-btn" class="p-2 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+        <button type="button" id="slideshow-toggle-btn" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">Pause</button>
+        <button type="button" id="slideshow-next-btn" class="p-2 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+        <button type="button" id="close-slideshow-btn" class="p-2 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+    </div>
+    <div class="flex-1 flex items-center justify-center my-4 overflow-hidden">
+      <img id="slideshow-img" src="" alt="Slideshow photo" class="max-h-[70vh] max-w-full object-contain rounded-xl shadow-2xl" />
+    </div>
+    <div class="max-w-2xl mx-auto text-center space-y-1">
+      <p id="slideshow-message" class="text-lg sm:text-xl font-display text-white"></p>
+      <p id="slideshow-author" class="text-sm text-sky-300 font-medium"></p>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="font-semibold text-base text-slate-900">Remove Moment?</h3>
+      <p class="text-sm text-slate-500">This photo and caption will be permanently removed from the board.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancel-delete-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-medium text-slate-700">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg flex items-center gap-2">
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    function createDemoCardSvg(bg1, bg2, title, subtitle, emojiText, w, h) {
+      const width = w || 800;
+      const height = h || 600;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="100%" stop-color="${bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="${width}" height="${height}" fill="url(#g)"/>
+        <circle cx="${Math.round(width * 0.84)}" cy="${Math.round(height * 0.18)}" r="140" fill="rgba(255,255,255,0.08)"/>
+        <circle cx="${Math.round(width * 0.16)}" cy="${Math.round(height * 0.84)}" r="180" fill="rgba(255,255,255,0.06)"/>
+        <text x="${Math.round(width / 2)}" y="${Math.round(height * 0.42)}" text-anchor="middle" font-size="92" font-family="sans-serif">${emojiText}</text>
+        <text x="${Math.round(width / 2)}" y="${Math.round(height * 0.58)}" text-anchor="middle" fill="#FFFFFF" font-size="32" font-weight="700" font-family="sans-serif">${title}</text>
+        <text x="${Math.round(width / 2)}" y="${Math.round(height * 0.66)}" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-size="21" font-family="sans-serif">${subtitle}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    const SAMPLE_MOMENTS = [
+      {
+        id: 'sample-1',
+        authorName: 'Dr. Amir & Class 2A',
+        tag: 'Class Activity',
+        message: 'Kickoff ice-breaker and team formation! Snap your group progress throughout today’s session.',
+        visibility: 'public',
+        sizeBytes: 42000,
+        createdAt: new Date(Date.now() - 7200000).toISOString(),
+        imageUrl: createDemoCardSvg('#1E3A8A', '#2563EB', 'Interactive Class Session', 'Team Collaboration & Ideas', '📸', 800, 600)
+      },
+      {
+        id: 'sample-2',
+        authorName: 'Group 4 • Robotics Lab',
+        tag: 'Workshop & Lab',
+        message: 'First sensor calibration passed on the first run! Ready for the afternoon demo.',
+        visibility: 'public',
+        sizeBytes: 38000,
+        createdAt: new Date(Date.now() - 3600000).toISOString(),
+        imageUrl: createDemoCardSvg('#0F766E', '#14B8A6', 'Hands-On Workshop', 'Prototype Testing & Build', '🛠️', 800, 900)
+      },
+      {
+        id: 'sample-3',
+        authorName: 'Farah & Siti',
+        tag: 'Group Work',
+        message: 'Brainstorming our sprint board and sketching user flows before the group presentation.',
+        visibility: 'public',
+        sizeBytes: 36000,
+        createdAt: new Date(Date.now() - 1800000).toISOString(),
+        imageUrl: createDemoCardSvg('#4338CA', '#6366F1', 'Group Sprint & Design', 'Teamwork Highlights', '💡', 800, 650)
+      }
+    ];
+
+    const STORAGE_KEY_MOMENTS = 'snapmoment_demo_photos_v1';
+    const STORAGE_KEY_SETTINGS = 'snapmoment_settings_v1';
+    const STORAGE_KEY_LOGS = 'snapmoment_storage_logs_v1';
+    const DEMO_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB target
+    const DEFAULT_WORDINGS = {
+      camBadge: 'Live Event & Class Cam',
+      camHeading: 'Capture & Share Your Moment',
+      camSubtitle: 'Snap a photo from your session, group activity, or workshop and post it to the live board.',
+      camDropzonePrompt: 'Take a photo or choose one from your device',
+      openCameraLabel: 'Open Camera',
+      choosePhotoLabel: 'Choose Photo',
+      nameLabel: 'Your Name / Group *',
+      tagLabel: 'Session / Category',
+      messageLabel: 'Caption / Key Takeaway *',
+      submitLabel: 'Post Moment to Gallery',
+      galleryHeading: 'Live Event & Class Gallery',
+      gallerySubtitle: 'Moments and reflections shared by participants.',
+      collageHeading: 'Photo Collage Wall',
+      collageSubtitle: 'All shared class & event photos arranged in a seamless collage. Click any photo to view details.',
+      footerText: 'SnapMoment • Class & Event Photo Board'
+    };
+
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbStorage = null;
+    let unsubscribeMoments = null;
+
+    let state = {
+      moments: [],
+      storageUsage: { usedBytes: 0, limitBytes: DEMO_LIMIT_BYTES, percentUsed: 0, isFull: false, logs: [] },
+      settings: {
+        eventTitle: 'Class & Event Moments • 2026',
+        storageMode: 'firestore',
+        firebaseConfig: null,
+        localPasscodeHash: '',
+        wordings: {
+          camBadge: 'Live Event & Class Cam',
+          camHeading: 'Capture & Share Your Moment',
+          camSubtitle: 'Snap a photo from your session, group activity, or workshop and post it to the live board.',
+          camDropzonePrompt: 'Take a photo or choose one from your device',
+          openCameraLabel: 'Open Camera',
+          choosePhotoLabel: 'Choose Photo',
+          nameLabel: 'Your Name / Group *',
+          tagLabel: 'Session / Category',
+          messageLabel: 'Caption / Key Takeaway *',
+          submitLabel: 'Post Moment to Gallery',
+          galleryHeading: 'Live Event & Class Gallery',
+          gallerySubtitle: 'Moments and reflections shared by participants.',
+          collageHeading: 'Photo Collage Wall',
+          collageSubtitle: 'All shared class & event photos arranged in a seamless collage. Click any photo to view details.',
+          footerText: 'SnapMoment • Class & Event Photo Board'
+        }
+      },
+      activeTab: 'cam',
+      activeFilter: 'All',
+      searchQuery: '',
+      adminUnlocked: false,
+      firebaseUser: null,
+      selectedFileBlob: null,
+      pendingDeleteId: null,
+      lightboxCurrent: null,
+      slideshowIndex: 0,
+      slideshowTimer: null,
+      slideshowPaused: false,
+      logoTapCount: 0,
+      logoTapTimer: null
+    };
+
+    function safeLoadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeSaveStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    async function sha256Hex(text) {
+      if (window.crypto && window.crypto.subtle) {
+        const enc = new TextEncoder().encode(text);
+        const buf = await window.crypto.subtle.digest('SHA-256', enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+      }
+      return 'fb-' + (h >>> 0).toString(16);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatTime(iso) {
+      try {
+        return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return '';
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 KB';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function parseFirebaseConfigInput(raw) {
+      if (!raw) return null;
+      let text = raw.trim();
+      // Strip optional "const/let/var firebaseConfig =" prefix and trailing semicolon
+      text = text.replace(/^(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=\s*/, '').replace(/;\s*$/, '').trim();
+      try {
+        return JSON.parse(text);
+      } catch {
+        // Normalize JS object literal (unquoted keys, single quotes, trailing commas) into JSON
+        try {
+          const normalized = text
+            .replace(/\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, s) => '"' + s.replace(/"/g, '\\"') + '"')
+            .replace(/([{,]\s*)([a-zA-Z_$][\w$]*)\s*:/g, '$1"$2":')
+            .replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(normalized);
+        } catch {
+          return null;
+        }
+      }
+    }
+
+    function isFirebaseConfigured() {
+      const c = state.settings.firebaseConfig;
+      return Boolean(c && c.apiKey && c.projectId);
+    }
+
+    function isFirebaseLive() {
+      return Boolean(fbDb && isFirebaseConfigured());
+    }
+
+    function initFirebaseClient() {
+      if (!isFirebaseConfigured() || typeof firebase === 'undefined') {
+        fbApp = null;
+        fbAuth = null;
+        fbDb = null;
+        fbStorage = null;
+        return false;
+      }
+      try {
+        if (firebase.apps && firebase.apps.length > 0) {
+          fbApp = firebase.app();
+        } else {
+          fbApp = firebase.initializeApp(state.settings.firebaseConfig);
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbStorage = firebase.storage ? firebase.storage() : null;
+
+        fbAuth.onAuthStateChanged(user => {
+          state.firebaseUser = user || null;
+          updateAdminSecurityUI();
+        });
+        return true;
+      } catch {
+        fbDb = null;
+        fbAuth = null;
+        fbStorage = null;
+        return false;
+      }
+    }
+
+    function applyWordingsToUI() {
+      const w = { ...DEFAULT_WORDINGS, ...(state.settings.wordings || {}) };
+      document.title = state.settings.eventTitle || 'SnapMoment';
+      document.getElementById('event-title-display').textContent = state.settings.eventTitle;
+      document.getElementById('slideshow-event-title').textContent = state.settings.eventTitle;
+      document.getElementById('cam-badge-display').textContent = w.camBadge;
+      document.getElementById('cam-heading-display').textContent = w.camHeading;
+      document.getElementById('cam-subtitle-display').textContent = w.camSubtitle;
+      document.getElementById('cam-dropzone-prompt').textContent = w.camDropzonePrompt;
+      document.getElementById('cam-open-camera-label').textContent = w.openCameraLabel;
+      document.getElementById('cam-choose-photo-label').textContent = w.choosePhotoLabel;
+      document.getElementById('cam-name-label').textContent = w.nameLabel;
+      document.getElementById('cam-tag-label').textContent = w.tagLabel;
+      document.getElementById('cam-message-label').textContent = w.messageLabel;
+      const submitLbl = document.getElementById('cam-submit-label');
+      if (submitLbl) submitLbl.textContent = w.submitLabel;
+      document.getElementById('gallery-heading-display').textContent = w.galleryHeading;
+      document.getElementById('gallery-subtitle-display').textContent = w.gallerySubtitle;
+      document.getElementById('collage-heading-display').textContent = w.collageHeading;
+      document.getElementById('collage-subtitle-display').textContent = w.collageSubtitle;
+      document.getElementById('footer-copy').textContent = w.footerText;
+    }
+
+    function populateWordingsForm() {
+      const w = { ...DEFAULT_WORDINGS, ...(state.settings.wordings || {}) };
+      document.getElementById('w-app-title').value = state.settings.eventTitle || '';
+      document.getElementById('w-cam-badge').value = w.camBadge;
+      document.getElementById('w-cam-heading').value = w.camHeading;
+      document.getElementById('w-cam-subtitle').value = w.camSubtitle;
+      document.getElementById('w-cam-dropzone').value = w.camDropzonePrompt;
+      document.getElementById('w-open-cam-btn').value = w.openCameraLabel;
+      document.getElementById('w-choose-photo-btn').value = w.choosePhotoLabel;
+      document.getElementById('w-name-label').value = w.nameLabel;
+      document.getElementById('w-tag-label').value = w.tagLabel;
+      document.getElementById('w-message-label').value = w.messageLabel;
+      document.getElementById('w-cam-submit').value = w.submitLabel;
+      document.getElementById('w-gallery-heading').value = w.galleryHeading;
+      document.getElementById('w-gallery-subtitle').value = w.gallerySubtitle;
+      document.getElementById('w-collage-heading').value = w.collageHeading;
+      document.getElementById('w-collage-subtitle').value = w.collageSubtitle;
+      document.getElementById('w-footer-text').value = w.footerText;
+    }
+
+    function updateHeaderStatus() {
+      applyWordingsToUI();
+      const publicCount = state.moments.filter(m => m.visibility !== 'restricted').length;
+      document.getElementById('photo-count-badge').textContent = `${publicCount} Moments`;
+
+      const badge = document.getElementById('connection-badge');
+      const statMode = document.getElementById('stat-backend-mode');
+      if (isFirebaseLive()) {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Firebase Live';
+        statMode.textContent = 'Firebase Live';
+        statMode.className = 'text-base font-bold text-emerald-700 mt-1';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Demo Mode (Local)';
+        statMode.textContent = 'Demo Mode (Local)';
+        statMode.className = 'text-base font-bold text-amber-700 mt-1';
+      }
+    }
+
+    function recordActivityLog(action, target, authorName, sizeBytes) {
+      const logs = safeLoadStorage(STORAGE_KEY_LOGS, []);
+      const usedBytes = state.moments.reduce((sum, m) => sum + (m.sizeBytes || 120000), 0);
+      logs.unshift({
+        id: `log-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        action,
+        target,
+        authorName,
+        sizeBytes,
+        totalUsedBytes: usedBytes
+      });
+      const trimmed = logs.slice(0, 80);
+      safeSaveStorage(STORAGE_KEY_LOGS, trimmed);
+      return trimmed;
+    }
+
+    function computeStorageUsage() {
+      const usedBytes = state.moments.reduce((sum, m) => sum + (m.sizeBytes || 120000), 0);
+      let logs = safeLoadStorage(STORAGE_KEY_LOGS, null);
+      if (!logs) {
+        logs = [{
+          id: 'init-1',
+          timestamp: new Date().toISOString(),
+          action: 'INIT',
+          target: 'Board Initialized',
+          authorName: 'System',
+          sizeBytes: usedBytes,
+          totalUsedBytes: usedBytes
+        }];
+        safeSaveStorage(STORAGE_KEY_LOGS, logs);
+      }
+      state.storageUsage = {
+        usedBytes,
+        limitBytes: DEMO_LIMIT_BYTES,
+        percentUsed: Math.min(100, Number(((usedBytes / DEMO_LIMIT_BYTES) * 100).toFixed(4))),
+        isFull: usedBytes >= DEMO_LIMIT_BYTES,
+        logs
+      };
+    }
+
+    async function loadMoments() {
+      if (unsubscribeMoments) {
+        unsubscribeMoments();
+        unsubscribeMoments = null;
+      }
+
+      if (isFirebaseLive()) {
+        try {
+          fbDb.collection('settings').doc('event').onSnapshot(doc => {
+            if (doc.exists) {
+              const d = doc.data();
+              if (d.eventTitle) state.settings.eventTitle = d.eventTitle;
+              if (d.wordings) state.settings.wordings = { ...DEFAULT_WORDINGS, ...d.wordings };
+              if (d.adminPasscodeHash && !state.settings.localPasscodeHash) {
+                state.settings.localPasscodeHash = d.adminPasscodeHash;
+              }
+              safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+              document.getElementById('event-title-input').value = state.settings.eventTitle;
+      populateWordingsForm();
+      applyWordingsToUI();
+              populateWordingsForm();
+              updateHeaderStatus();
+            }
+          }, () => {});
+
+          unsubscribeMoments = fbDb.collection('moments')
+            .orderBy('createdAt', 'desc')
+            .onSnapshot(snapshot => {
+              state.moments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+              computeStorageUsage();
+              updateHeaderStatus();
+              renderGallery();
+              renderCollage();
+              if (state.adminUnlocked) renderAdminDashboard();
+            }, () => {
+              showToast('Firestore sync error. Showing cached local data.');
+              state.moments = safeLoadStorage(STORAGE_KEY_MOMENTS, SAMPLE_MOMENTS);
+              computeStorageUsage();
+              updateHeaderStatus();
+              renderGallery();
+              renderCollage();
+            });
+          return;
+        } catch {
+          showToast('Could not connect to Firestore. Using local demo mode.');
+        }
+      }
+
+      state.moments = safeLoadStorage(STORAGE_KEY_MOMENTS, SAMPLE_MOMENTS);
+      computeStorageUsage();
+      updateHeaderStatus();
+      renderGallery();
+      renderCollage();
+      if (state.adminUnlocked) renderAdminDashboard();
+    }
+
+    function getFilteredMoments() {
+      return state.moments.filter(m => {
+        if (m.visibility === 'restricted') return false;
+        const matchesTag = state.activeFilter === 'All' || m.tag === state.activeFilter;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchesQuery = !q ||
+          (m.authorName && m.authorName.toLowerCase().includes(q)) ||
+          (m.message && m.message.toLowerCase().includes(q)) ||
+          (m.tag && m.tag.toLowerCase().includes(q));
+        return matchesTag && matchesQuery;
+      });
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      const empty = document.getElementById('gallery-empty');
+      const items = getFilteredMoments();
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = items.map(m => `
+        <article class="glass-card rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+          <div class="relative aspect-[4/3] bg-slate-100 cursor-pointer overflow-hidden" data-open-id="${escapeHtml(m.id)}">
+            <img src="${escapeHtml(m.imageUrl)}" alt="Moment by ${escapeHtml(m.authorName)}" class="w-full h-full object-cover hover:scale-105 transition duration-300" loading="lazy" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/70 text-white text-[11px] font-medium backdrop-blur-sm">
+              ${escapeHtml(m.tag || 'Moment')}
+            </span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-2">
+            <p class="text-sm text-slate-800 leading-relaxed">"${escapeHtml(m.message)}"</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
+              <span class="font-semibold text-blue-700">${escapeHtml(m.authorName)}</span>
+              <span>${formatTime(m.createdAt)}</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('[data-open-id]').forEach(el => {
+        el.addEventListener('click', () => openLightbox(el.getAttribute('data-open-id')));
+      });
+    }
+
+    function renderCollage() {
+      const grid = document.getElementById('collage-grid');
+      const empty = document.getElementById('collage-empty');
+      const countLabel = document.getElementById('collage-count-label');
+      const publicItems = state.moments.filter(m => m.visibility !== 'restricted');
+
+      countLabel.textContent = `${publicItems.length} ${publicItems.length === 1 ? 'Photo' : 'Photos'}`;
+
+      if (publicItems.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = publicItems.map(m => `
+        <div class="collage-item group relative rounded-2xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-lg transition cursor-pointer" data-collage-id="${escapeHtml(m.id)}">
+          <img src="${escapeHtml(m.imageUrl)}" alt="Collage photo by ${escapeHtml(m.authorName)}" class="w-full h-auto block object-cover group-hover:scale-[1.03] transition duration-300" loading="lazy" />
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <p class="text-xs font-semibold text-white truncate">${escapeHtml(m.authorName)}</p>
+            <p class="text-[11px] text-sky-200 truncate">${escapeHtml(m.tag || 'Moment')}</p>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-collage-id]').forEach(el => {
+        el.addEventListener('click', () => openLightbox(el.getAttribute('data-collage-id')));
+      });
+    }
+
+    function updateAdminSecurityUI() {
+      const summary = document.getElementById('admin-auth-summary');
+      const changePasscodeForm = document.getElementById('change-passcode-form');
+      summary.textContent = isFirebaseLive()
+        ? 'Password-only admin protection active (synced with Firebase).'
+        : 'Password-only admin protection active (local SHA-256 hash).';
+      changePasscodeForm.classList.remove('hidden');
+    }
+
+    function renderAdminDashboard() {
+      const list = state.moments;
+      const publicCount = list.filter(m => m.visibility !== 'restricted').length;
+      const restrictedCount = list.filter(m => m.visibility === 'restricted').length;
+
+      document.getElementById('stat-total-photos').textContent = list.length;
+      document.getElementById('stat-public-photos').textContent = publicCount;
+      document.getElementById('stat-restricted-photos').textContent = restrictedCount;
+      updateAdminSecurityUI();
+
+      const u = state.storageUsage;
+      document.getElementById('storage-used-label').textContent = `${formatBytes(u.usedBytes)} used (${u.percentUsed}%)`;
+      document.getElementById('storage-limit-label').textContent = `Quota Target: ${formatBytes(u.limitBytes)}`;
+      const bar = document.getElementById('storage-progress-bar');
+      const statusBadge = document.getElementById('storage-status-badge');
+      bar.style.width = `${Math.max(1, Math.min(100, u.percentUsed))}%`;
+
+      if (u.isFull || u.percentUsed >= 100) {
+        bar.className = 'h-full rounded-full bg-red-600 transition-all duration-300';
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800';
+        statusBadge.textContent = 'Storage Full';
+      } else if (u.percentUsed >= 80) {
+        bar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+        statusBadge.textContent = 'Near Limit (80%+)';
+      } else {
+        bar.className = 'h-full rounded-full bg-emerald-600 transition-all duration-300';
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+        statusBadge.textContent = 'Healthy';
+      }
+
+      const logBody = document.getElementById('storage-log-body');
+      const logs = Array.isArray(u.logs) ? u.logs : [];
+      logBody.innerHTML = logs.length
+        ? logs.map(l => `
+            <tr>
+              <td class="px-3 py-2 text-slate-500 whitespace-nowrap">${formatTime(l.timestamp)}</td>
+              <td class="px-3 py-2 font-semibold text-slate-800">${escapeHtml(l.action)}</td>
+              <td class="px-3 py-2 text-slate-700">${escapeHtml(l.authorName || l.target)}</td>
+              <td class="px-3 py-2 text-right whitespace-nowrap">${formatBytes(l.sizeBytes || 0)}</td>
+              <td class="px-3 py-2 text-right whitespace-nowrap font-medium">${formatBytes(l.totalUsedBytes || 0)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-500">No activity logged yet.</td></tr>';
+
+      const grid = document.getElementById('admin-grid');
+      grid.innerHTML = list.map(m => {
+        const isRestricted = m.visibility === 'restricted';
+        return `
+        <div class="glass-card rounded-2xl overflow-hidden flex flex-col">
+          <div class="relative aspect-[4/3] bg-slate-100">
+            <img src="${escapeHtml(m.imageUrl)}" alt="Moment by ${escapeHtml(m.authorName)}" class="w-full h-full object-cover ${isRestricted ? 'opacity-60 grayscale-[30%]' : ''}" />
+            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isRestricted ? 'bg-amber-900/85 text-amber-100' : 'bg-emerald-900/80 text-emerald-100'}">
+              ${isRestricted ? 'Hidden (Admin Only)' : 'Visible'}
+            </span>
+          </div>
+          <div class="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-semibold text-blue-700">${escapeHtml(m.authorName)} &bull; ${escapeHtml(m.tag)}</p>
+              <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(m.message)}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <button type="button" data-toggle-vis-id="${escapeHtml(m.id)}" class="text-xs font-semibold ${isRestricted ? 'text-emerald-700' : 'text-amber-700'} hover:underline flex items-center gap-1">
+                <i data-lucide="${isRestricted ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                <span>${isRestricted ? 'Show' : 'Hide'}</span>
+              </button>
+              <button type="button" data-save-id="${escapeHtml(m.id)}" class="text-xs font-medium text-slate-700 hover:underline flex items-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Save</span>
+              </button>
+              <button type="button" data-delete-id="${escapeHtml(m.id)}" class="text-xs font-semibold text-red-600 hover:underline flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Remove</span>
+              </button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-toggle-vis-id]').forEach(btn => {
+        btn.addEventListener('click', () => toggleMomentVisibility(btn.getAttribute('data-toggle-vis-id')));
+      });
+      grid.querySelectorAll('[data-save-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.moments.find(x => x.id === btn.getAttribute('data-save-id'));
+          if (item) triggerImageDownload(item.imageUrl, `moment-${item.id}`);
+        });
+      });
+      grid.querySelectorAll('[data-delete-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pendingDeleteId = btn.getAttribute('data-delete-id');
+          document.getElementById('confirm-modal').classList.remove('hidden');
+        });
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function triggerImageDownload(url, basename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = url.startsWith('data:image/svg') ? `${basename}.svg` : `${basename}.jpg`;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    async function toggleMomentVisibility(id) {
+      const target = state.moments.find(m => m.id === id);
+      if (!target) return;
+      const nextVis = target.visibility === 'restricted' ? 'public' : 'restricted';
+
+      if (isFirebaseLive()) {
+        try {
+          await fbDb.collection('moments').doc(id).update({ visibility: nextVis });
+          recordActivityLog(nextVis === 'restricted' ? 'HIDE' : 'SHOW', id, target.authorName, target.sizeBytes || 0);
+        } catch {
+          showToast('Permission denied or Firestore update failed.');
+          return;
+        }
+      } else {
+        target.visibility = nextVis;
+        safeSaveStorage(STORAGE_KEY_MOMENTS, state.moments);
+        recordActivityLog(nextVis === 'restricted' ? 'HIDE' : 'SHOW', id, target.authorName, target.sizeBytes || 0);
+        computeStorageUsage();
+        renderGallery();
+        renderCollage();
+        renderAdminDashboard();
+        updateHeaderStatus();
+      }
+      showToast(nextVis === 'restricted' ? 'Moment hidden from public gallery.' : 'Moment is now visible in gallery.');
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const useStorage = isFirebaseLive() && state.settings.storageMode === 'storage' && fbStorage;
+        // Target < 1 MB: 950 KB for Storage binary, or 680 KB binary (~930 KB Base64) for Firestore 1 MiB doc limit
+        const targetBytes = useStorage ? 950 * 1024 : 680 * 1024;
+        const initialMaxDim = useStorage ? 1920 : 1600;
+
+        const renderAndCompress = (source, origSize, maxDim, startQuality) => {
+          let width = source.width;
+          let height = source.height;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(source, 0, 0, width, height);
+
+          const tryQuality = (q) => {
+            canvas.toBlob(blob => {
+              if (!blob) return reject(new Error('Compression failed'));
+              if (blob.size > targetBytes) {
+                if (q > 0.72) {
+                  return tryQuality(Number((q - 0.04).toFixed(2)));
+                }
+                if (maxDim > 960) {
+                  return renderAndCompress(source, origSize, Math.round(maxDim * 0.85), 0.88);
+                }
+              }
+              const reader = new FileReader();
+              reader.onload = () => resolve({ blob, dataUrl: reader.result, origSize, newSize: blob.size });
+              reader.readAsDataURL(blob);
+            }, 'image/jpeg', q);
+          };
+          tryQuality(startQuality);
+        };
+
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          renderAndCompress(img, file.size, initialMaxDim, 0.92);
+        };
+        img.onerror = () => reject(new Error('Invalid image'));
+        img.src = url;
+      });
+    }
+
+    async function handleSelectedImage(file) {
+      try {
+        const result = await compressImage(file);
+        state.selectedFileBlob = result;
+        document.getElementById('preview-image').src = result.dataUrl;
+        const kbNew = Math.round(result.newSize / 1024);
+        const kbOrig = result.origSize ? ` (from ${Math.round(result.origSize / 1024)} KB)` : '';
+        document.getElementById('compression-info').textContent = `Compressed & ready: ${kbNew} KB${kbOrig}`;
+        document.getElementById('capture-placeholder').classList.add('hidden');
+        document.getElementById('preview-container').classList.remove('hidden');
+      } catch {
+        showToast('Could not process that image. Please try another photo.');
+      }
+    }
+
+    function openLightbox(id) {
+      const m = state.moments.find(p => p.id === id);
+      if (!m) return;
+      state.lightboxCurrent = m;
+      document.getElementById('lightbox-img').src = m.imageUrl;
+      document.getElementById('lightbox-author').textContent = m.authorName;
+      document.getElementById('lightbox-meta').textContent = `${m.tag} • ${formatTime(m.createdAt)}`;
+      document.getElementById('lightbox-message').textContent = `"${m.message}"`;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function showSlideshowSlide(idx) {
+      const publicMoments = state.moments.filter(m => m.visibility !== 'restricted');
+      if (publicMoments.length === 0) return;
+      state.slideshowIndex = (idx + publicMoments.length) % publicMoments.length;
+      const m = publicMoments[state.slideshowIndex];
+      document.getElementById('slideshow-img').src = m.imageUrl;
+      document.getElementById('slideshow-message').textContent = `"${m.message}"`;
+      document.getElementById('slideshow-author').textContent = `— ${m.authorName} (${m.tag})`;
+    }
+
+    function startSlideshow() {
+      const publicMoments = state.moments.filter(m => m.visibility !== 'restricted');
+      if (publicMoments.length === 0) {
+        showToast('No moments to display in slideshow yet.');
+        return;
+      }
+      state.slideshowPaused = false;
+      document.getElementById('slideshow-toggle-btn').textContent = 'Pause';
+      document.getElementById('slideshow-modal').classList.remove('hidden');
+      showSlideshowSlide(0);
+      clearInterval(state.slideshowTimer);
+      state.slideshowTimer = setInterval(() => {
+        if (!state.slideshowPaused) showSlideshowSlide(state.slideshowIndex + 1);
+      }, 4500);
+    }
+
+    function switchTab(tabName) {
+      if (tabName === 'admin' && !state.adminUnlocked) {
+        openHiddenAdminAuthModal();
+        return;
+      }
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.className = active
+          ? 'tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-blue-700 shadow-sm'
+          : 'tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      });
+
+      if (tabName === 'collage') {
+        renderCollage();
+      }
+    }
+
+    function openHiddenAdminAuthModal() {
+      if (state.adminUnlocked) {
+        switchTab('admin');
+        renderAdminDashboard();
+        return;
+      }
+      const modal = document.getElementById('admin-auth-modal');
+      const localUnlockForm = document.getElementById('local-unlock-form');
+      const localSetupForm = document.getElementById('local-setup-form');
+      const errEl = document.getElementById('auth-modal-error');
+
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+      localUnlockForm.classList.add('hidden');
+      localSetupForm.classList.add('hidden');
+
+      if (state.settings.localPasscodeHash) {
+        document.getElementById('auth-modal-title').textContent = 'Organizer Access';
+        document.getElementById('auth-modal-subtitle').textContent = 'Enter your admin password';
+        localUnlockForm.classList.remove('hidden');
+      } else {
+        document.getElementById('auth-modal-title').textContent = 'Set Admin Password';
+        document.getElementById('auth-modal-subtitle').textContent = 'First-time setup (password only)';
+        localSetupForm.classList.remove('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeHiddenAdminAuthModal() {
+      document.getElementById('admin-auth-modal').classList.add('hidden');
+      document.getElementById('local-unlock-form').reset();
+      document.getElementById('local-setup-form').reset();
+    }
+
+    // Secret Admin Triggers:
+    // 1. 5 rapid taps/clicks on header logo icon
+    document.getElementById('brand-logo-trigger').addEventListener('click', () => {
+      state.logoTapCount += 1;
+      clearTimeout(state.logoTapTimer);
+      if (state.logoTapCount >= 5) {
+        state.logoTapCount = 0;
+        openHiddenAdminAuthModal();
+        return;
+      }
+      state.logoTapTimer = setTimeout(() => { state.logoTapCount = 0; }, 2500);
+    });
+
+    // 2. Keyboard shortcut: Ctrl+Shift+A (or Cmd+Shift+A)
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openHiddenAdminAuthModal();
+      }
+    });
+
+    document.querySelectorAll('.pw-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-pw');
+        const input = document.getElementById(targetId);
+        if (!input) return;
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    document.getElementById('close-auth-modal-btn').addEventListener('click', closeHiddenAdminAuthModal);
+
+
+
+    // Local Passcode Unlock
+    document.getElementById('local-unlock-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = document.getElementById('local-passcode-input').value;
+      const errEl = document.getElementById('auth-modal-error');
+      const hash = await sha256Hex(pw);
+      if (hash === state.settings.localPasscodeHash) {
+        state.adminUnlocked = true;
+        closeHiddenAdminAuthModal();
+        switchTab('admin');
+        renderAdminDashboard();
+      } else {
+        errEl.textContent = 'Incorrect passcode.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    // First-Time Local Setup
+    document.getElementById('local-setup-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = document.getElementById('setup-passcode-input').value;
+      const conf = document.getElementById('setup-passcode-confirm').value;
+      const errEl = document.getElementById('auth-modal-error');
+      if (pw.length < 4 || pw !== conf) {
+        errEl.textContent = 'Passcodes must match and be at least 4 characters.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      state.settings.localPasscodeHash = await sha256Hex(pw);
+      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+      if (isFirebaseLive()) {
+        fbDb.collection('settings').doc('event').set({ adminPasscodeHash: state.settings.localPasscodeHash }, { merge: true }).catch(() => {});
+      }
+      state.adminUnlocked = true;
+      closeHiddenAdminAuthModal();
+      switchTab('admin');
+      renderAdminDashboard();
+      showToast('Admin passcode set.');
+    });
+
+    // Public Navigation Listeners
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    document.getElementById('camera-file-input').addEventListener('change', e => {
+      if (e.target.files[0]) handleSelectedImage(e.target.files[0]);
+    });
+    document.getElementById('gallery-file-input').addEventListener('change', e => {
+      if (e.target.files[0]) handleSelectedImage(e.target.files[0]);
+    });
+
+    document.getElementById('clear-photo-btn').addEventListener('click', () => {
+      state.selectedFileBlob = null;
+      document.getElementById('preview-container').classList.add('hidden');
+      document.getElementById('capture-placeholder').classList.remove('hidden');
+      document.getElementById('camera-file-input').value = '';
+      document.getElementById('gallery-file-input').value = '';
+    });
+
+    document.getElementById('upload-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!state.selectedFileBlob) {
+        showToast('Please take or choose a photo first.');
+        return;
+      }
+      const authorName = document.getElementById('participant-name').value.trim();
+      const tag = document.getElementById('moment-tag').value;
+      const message = document.getElementById('participant-message').value.trim();
+      if (!authorName || !message) return;
+
+      const btn = document.getElementById('submit-photo-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Uploading...</span>';
+
+      try {
+        const createdAt = new Date().toISOString();
+        const sizeBytes = state.selectedFileBlob.newSize || 120000;
+
+        if (isFirebaseLive()) {
+          let imageUrl = state.selectedFileBlob.dataUrl;
+          let storagePath = '';
+
+          if (state.settings.storageMode === 'storage' && fbStorage) {
+            storagePath = `moments/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+            const ref = fbStorage.ref().child(storagePath);
+            await ref.put(state.selectedFileBlob.blob, { contentType: 'image/jpeg' });
+            imageUrl = await ref.getDownloadURL();
+          }
+
+          const docRef = await fbDb.collection('moments').add({
+            authorName,
+            tag,
+            message,
+            visibility: 'public',
+            sizeBytes,
+            createdAt,
+            imageUrl,
+            storagePath
+          });
+          recordActivityLog('UPLOAD', docRef.id, authorName, sizeBytes);
+        } else {
+          if (state.storageUsage.isFull) {
+            showToast('Storage quota reached! Admin must clear space.');
+            return;
+          }
+          const newMoment = {
+            id: `local-${Date.now()}`,
+            authorName,
+            tag,
+            message,
+            visibility: 'public',
+            sizeBytes,
+            createdAt,
+            imageUrl: state.selectedFileBlob.dataUrl
+          };
+          state.moments.unshift(newMoment);
+          safeSaveStorage(STORAGE_KEY_MOMENTS, state.moments);
+          recordActivityLog('UPLOAD', newMoment.id, authorName, sizeBytes);
+          computeStorageUsage();
+          updateHeaderStatus();
+          renderGallery();
+          renderCollage();
+          if (state.adminUnlocked) renderAdminDashboard();
+        }
+
+        document.getElementById('upload-form').reset();
+        document.getElementById('clear-photo-btn').click();
+        showToast('Moment posted to the live gallery!');
+        switchTab('gallery');
+      } catch {
+        showToast('Upload failed. Check your Firebase rules or connection.');
+      } finally {
+        btn.disabled = false;
+        const lbl = (state.settings.wordings && state.settings.wordings.submitLabel) || DEFAULT_WORDINGS.submitLabel;
+        btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span id="cam-submit-label">${escapeHtml(lbl)}</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        state.activeFilter = pill.getAttribute('data-filter');
+        document.querySelectorAll('.filter-pill').forEach(p => {
+          const active = p.getAttribute('data-filter') === state.activeFilter;
+          p.className = active
+            ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-700 text-white whitespace-nowrap'
+            : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-600 whitespace-nowrap';
+        });
+        renderGallery();
+      });
+    });
+
+    document.getElementById('gallery-search').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderGallery();
+    });
+
+    document.getElementById('refresh-gallery-btn').addEventListener('click', () => loadMoments());
+    document.getElementById('start-slideshow-btn').addEventListener('click', startSlideshow);
+    document.getElementById('collage-slideshow-btn').addEventListener('click', startSlideshow);
+    document.getElementById('close-lightbox-btn').addEventListener('click', () => {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    });
+    document.getElementById('lightbox-download-btn').addEventListener('click', () => {
+      if (state.lightboxCurrent) {
+        triggerImageDownload(state.lightboxCurrent.imageUrl, `moment-${state.lightboxCurrent.id}`);
+      }
+    });
+
+    document.getElementById('slideshow-prev-btn').addEventListener('click', () => showSlideshowSlide(state.slideshowIndex - 1));
+    document.getElementById('slideshow-next-btn').addEventListener('click', () => showSlideshowSlide(state.slideshowIndex + 1));
+    document.getElementById('slideshow-toggle-btn').addEventListener('click', () => {
+      state.slideshowPaused = !state.slideshowPaused;
+      document.getElementById('slideshow-toggle-btn').textContent = state.slideshowPaused ? 'Play' : 'Pause';
+    });
+    document.getElementById('close-slideshow-btn').addEventListener('click', () => {
+      clearInterval(state.slideshowTimer);
+      document.getElementById('slideshow-modal').classList.add('hidden');
+    });
+
+    document.getElementById('exit-admin-btn').addEventListener('click', () => {
+      state.adminUnlocked = false;
+      switchTab('gallery');
+    });
+
+    document.getElementById('toggle-firebase-guide-btn').addEventListener('click', () => {
+      document.getElementById('firebase-guide-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('firebase-settings-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const rawCfg = document.getElementById('firebase-config-input').value.trim();
+      const titleVal = document.getElementById('event-title-input').value.trim() || 'Class & Event Moments';
+      const storageMode = document.getElementById('storage-mode-select').value;
+      const statusEl = document.getElementById('firebase-status-text');
+
+      let parsedCfg = null;
+      if (rawCfg) {
+        parsedCfg = parseFirebaseConfigInput(rawCfg);
+        if (!parsedCfg) {
+          statusEl.textContent = 'Invalid format. Paste the firebaseConfig object or JSON from Firebase Console.';
+          return;
+        }
+        if (!parsedCfg.apiKey || !parsedCfg.projectId) {
+          statusEl.textContent = 'Config must include apiKey and projectId.';
+          return;
+        }
+      }
+
+      state.settings.eventTitle = titleVal;
+      document.getElementById('w-app-title').value = titleVal;
+      state.settings.storageMode = storageMode;
+      state.settings.firebaseConfig = parsedCfg;
+      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+
+      if (parsedCfg) {
+        const ok = initFirebaseClient();
+        if (ok && fbDb) {
+          fbDb.collection('settings').doc('event').set({ eventTitle: titleVal }, { merge: true }).catch(() => {});
+          statusEl.textContent = 'Connected to Firebase!';
+          showToast('Firebase connected!');
+        } else {
+          statusEl.textContent = 'Failed to initialize Firebase SDK.';
+        }
+      } else {
+        fbDb = null;
+        fbAuth = null;
+        fbStorage = null;
+        statusEl.textContent = 'Switched to Local Demo Mode.';
+        showToast('Switched to Local Demo Mode.');
+      }
+
+      updateHeaderStatus();
+      await loadMoments();
+      renderAdminDashboard();
+    });
+
+    document.getElementById('disconnect-firebase-btn').addEventListener('click', async () => {
+      document.getElementById('firebase-config-input').value = '';
+      state.settings.firebaseConfig = null;
+      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+      fbDb = null;
+      fbAuth = null;
+      fbStorage = null;
+      document.getElementById('firebase-status-text').textContent = 'Switched to Local Demo Mode.';
+      updateHeaderStatus();
+      await loadMoments();
+      renderAdminDashboard();
+    });
+
+
+
+    document.getElementById('change-passcode-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const cur = document.getElementById('current-passcode-input').value;
+      const next = document.getElementById('new-passcode-input').value;
+      const conf = document.getElementById('confirm-passcode-input').value;
+      const statusEl = document.getElementById('passcode-change-status');
+
+      const curHash = await sha256Hex(cur);
+      if (state.settings.localPasscodeHash && curHash !== state.settings.localPasscodeHash) {
+        statusEl.textContent = 'Current passcode is incorrect.';
+        return;
+      }
+      if (next.length < 4 || next !== conf) {
+        statusEl.textContent = 'New passcodes must match and be at least 4 characters.';
+        return;
+      }
+
+      state.settings.localPasscodeHash = await sha256Hex(next);
+      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+      if (isFirebaseLive()) {
+        fbDb.collection('settings').doc('event').set({ adminPasscodeHash: state.settings.localPasscodeHash }, { merge: true }).catch(() => {});
+      }
+      document.getElementById('change-passcode-form').reset();
+      recordActivityLog('PASSCODE_UPDATE', 'admin-auth', 'Admin', 0);
+      statusEl.textContent = 'Passcode updated.';
+      renderAdminDashboard();
+      showToast('Admin passcode updated.');
+    });
+
+    document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+      state.pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    });
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+      const id = state.pendingDeleteId;
+      state.pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (!id) return;
+
+      const removed = state.moments.find(m => m.id === id);
+
+      if (isFirebaseLive()) {
+        try {
+          if (removed && removed.storagePath && fbStorage) {
+            await fbStorage.ref().child(removed.storagePath).delete().catch(() => {});
+          }
+          await fbDb.collection('moments').doc(id).delete();
+          recordActivityLog('DELETE', id, removed?.authorName || 'Participant', removed?.sizeBytes || 0);
+          showToast('Moment removed from Firebase.');
+        } catch {
+          showToast('Failed to delete from Firestore.');
+        }
+      } else {
+        state.moments = state.moments.filter(m => m.id !== id);
+        safeSaveStorage(STORAGE_KEY_MOMENTS, state.moments);
+        recordActivityLog('DELETE', id, removed?.authorName || 'Participant', removed?.sizeBytes || 0);
+        computeStorageUsage();
+        updateHeaderStatus();
+        renderGallery();
+        renderCollage();
+        renderAdminDashboard();
+        showToast('Moment removed.');
+      }
+    });
+
+    document.getElementById('export-moments-btn').addEventListener('click', () => {
+      const exportData = state.moments.map(({ id, authorName, tag, message, visibility, createdAt }) => ({
+        id, authorName, tag, message, visibility, createdAt
+      }));
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'event-class-moments.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('wordings-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const newTitle = document.getElementById('w-app-title').value.trim() || 'Class & Event Moments • 2026';
+      const w = {
+        camBadge: document.getElementById('w-cam-badge').value.trim() || DEFAULT_WORDINGS.camBadge,
+        camHeading: document.getElementById('w-cam-heading').value.trim() || DEFAULT_WORDINGS.camHeading,
+        camSubtitle: document.getElementById('w-cam-subtitle').value.trim() || DEFAULT_WORDINGS.camSubtitle,
+        camDropzonePrompt: document.getElementById('w-cam-dropzone').value.trim() || DEFAULT_WORDINGS.camDropzonePrompt,
+        openCameraLabel: document.getElementById('w-open-cam-btn').value.trim() || DEFAULT_WORDINGS.openCameraLabel,
+        choosePhotoLabel: document.getElementById('w-choose-photo-btn').value.trim() || DEFAULT_WORDINGS.choosePhotoLabel,
+        nameLabel: document.getElementById('w-name-label').value.trim() || DEFAULT_WORDINGS.nameLabel,
+        tagLabel: document.getElementById('w-tag-label').value.trim() || DEFAULT_WORDINGS.tagLabel,
+        messageLabel: document.getElementById('w-message-label').value.trim() || DEFAULT_WORDINGS.messageLabel,
+        submitLabel: document.getElementById('w-cam-submit').value.trim() || DEFAULT_WORDINGS.submitLabel,
+        galleryHeading: document.getElementById('w-gallery-heading').value.trim() || DEFAULT_WORDINGS.galleryHeading,
+        gallerySubtitle: document.getElementById('w-gallery-subtitle').value.trim() || DEFAULT_WORDINGS.gallerySubtitle,
+        collageHeading: document.getElementById('w-collage-heading').value.trim() || DEFAULT_WORDINGS.collageHeading,
+        collageSubtitle: document.getElementById('w-collage-subtitle').value.trim() || DEFAULT_WORDINGS.collageSubtitle,
+        footerText: document.getElementById('w-footer-text').value.trim() || DEFAULT_WORDINGS.footerText
+      };
+      state.settings.eventTitle = newTitle;
+      state.settings.wordings = w;
+      document.getElementById('event-title-input').value = newTitle;
+      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+      applyWordingsToUI();
+      if (isFirebaseLive()) {
+        fbDb.collection('settings').doc('event').set({ eventTitle: newTitle, wordings: w }, { merge: true }).catch(() => {});
+      }
+      document.getElementById('wordings-status-text').textContent = 'All wordings saved!';
+      showToast('App title & wordings updated.');
+    });
+
+    document.getElementById('reset-wordings-btn').addEventListener('click', () => {
+      state.settings.eventTitle = 'Class & Event Moments • 2026';
+      state.settings.wordings = { ...DEFAULT_WORDINGS };
+      document.getElementById('event-title-input').value = state.settings.eventTitle;
+      safeSaveStorage(STORAGE_KEY_SETTINGS, state.settings);
+      populateWordingsForm();
+      applyWordingsToUI();
+      if (isFirebaseLive()) {
+        fbDb.collection('settings').doc('event').set({ eventTitle: state.settings.eventTitle, wordings: state.settings.wordings }, { merge: true }).catch(() => {});
+      }
+      document.getElementById('wordings-status-text').textContent = 'Reset to default wordings.';
+      showToast('Wordings reset to default.');
+    });
+
+    // Init
+    (function init() {
+      const savedSettings = safeLoadStorage(STORAGE_KEY_SETTINGS, null);
+      if (savedSettings) state.settings = { ...state.settings, ...savedSettings };
+
+      document.getElementById('event-title-input').value = state.settings.eventTitle;
+      document.getElementById('storage-mode-select').value = state.settings.storageMode || 'firestore';
+      if (state.settings.firebaseConfig) {
+        document.getElementById('firebase-config-input').value = JSON.stringify(state.settings.firebaseConfig, null, 2);
+      }
+
+      initFirebaseClient();
+      loadMoments();
+
+      if (window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('admin') === '1') {
+        openHiddenAdminAuthModal();
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
